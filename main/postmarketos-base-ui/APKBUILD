@@ -2,7 +2,7 @@
 # Co-Maintainer: Bart Ribbers <bribbers@disroot.org>
 maintainer="Clayton Craft <clayton@craftyguy.net>"
 pkgname=postmarketos-base-ui
-pkgver=67
+pkgver=68
 pkgrel=0
 pkgdesc="Meta package for minimal postmarketOS UI base"
 url="https://postmarketos.org"
@@ -10,8 +10,10 @@ arch="noarch"
 license="GPL-3.0-or-later"
 depends="
 	avahi
+	brltty
 	chrony
 	dbus
+	espeak-ng
 	fwupd
 	haveged
 	nftables
@@ -29,6 +31,11 @@ depends="
 	xdg-utils
 	"
 subpackages="
+	$pkgname-a11y-gui:a11y_gui
+	$pkgname-a11y-tty-espeakup:a11y_tty_espeakup
+	$pkgname-a11y-tty-espeakup-openrc:a11y_tty_espeakup_openrc
+	$pkgname-a11y-tty-fenrir:a11y_tty_fenrir
+	$pkgname-a11y-tty-fenrir-openrc:a11y_tty_fenrir_openrc
 	$pkgname-audio
 	$pkgname-audio-backend-pipewire:audio_pipewire
 	$pkgname-audio-backend-pulseaudio:audio_pulseaudio
@@ -133,7 +140,7 @@ package() {
 	# wifi, audio and init backends are provided by a subpackage in this
 	# APKBUILD and it won't exist when this is evaluated at the top level.
 	# It's moved into this function to work around it.
-	depends="$depends $pkgname-wifi"
+	depends="$depends $pkgname-wifi $pkgname-a11y-tty"
 
 	local i
 	for i in $_source644; do
@@ -349,6 +356,55 @@ iio_sensor_proxy_systemd() {
 	install_if="$pkgname=$pkgver-r$pkgrel iio-sensor-proxy systemd"
 
 	amove usr/lib/systemd/system/iio-sensor-proxy.service.d/shutdown.conf
+}
+
+a11y_gui() {
+	depends="
+		espeak-ng
+		orca
+		speech-dispatcher
+		py3-speech-dispatcher
+		"
+
+	mkdir -p "$subpkgdir"
+}
+
+a11y_tty_espeakup() {
+	pkgdesc="Use espeakup as screen reader on tty/console (requires kernel speakup support)"
+	depends="espeakup"
+	provides="$pkgname-a11y-tty"
+	provider_priority=100
+
+	mkdir -p "$subpkgdir"
+}
+
+a11y_tty_espeakup_openrc() {
+	install_if="$pkgname-a11y-tty-espeakup=$pkgver-r$pkgrel openrc"
+	depends="
+		espeakup-openrc
+		openrc
+		"
+
+	mkdir -p "$subpkgdir"
+}
+
+a11y_tty_fenrir() {
+	pkgdesc="Use fenrir as screen reader on tty/console"
+	depends="fenrir"
+	provides="$pkgname-a11y-tty"
+	provider_priority=10 # espeakup is default
+
+	mkdir -p "$subpkgdir"
+}
+
+a11y_tty_fenrir_openrc() {
+	install_if="$pkgname-a11y-tty-fenrir=$pkgver-r$pkgrel openrc"
+	depends="
+		fenrir-openrc
+		openrc
+		"
+
+	mkdir -p "$subpkgdir"
 }
 
 sha512sums="
