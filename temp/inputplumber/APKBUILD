@@ -29,7 +29,8 @@ subpackages="
 "
 
 build() {
-	cargo auditable build --release --target "$CHOST" --locked
+	# --verbose: needed for BPO so it doesn't run into timeout
+	cargo auditable build --release --target "$CHOST" --locked --verbose
 }
 
 check() {
