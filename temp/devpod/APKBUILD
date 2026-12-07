@@ -1,0 +1,56 @@
+# Forked from Alpine edge (testing)
+maintainer="Bart Ribbers <bribbers@disroot.org>"
+pkgname=devpod
+pkgver=0.26.3
+pkgrel=0
+pkgdesc="Codespaces but open-source, client-only, and unopinionated"
+url="https://github.com/skevetter/devpod"
+# ppc64le blocked by undefined references
+# armhf, armv7, x86 and riscv64 blocked by -race not being supported
+arch="x86_64 aarch64 loongarch64 s390x"
+license="MPL-2.0"
+makedepends="
+	go
+	linux-headers
+	"
+checkdepends="
+	bash
+	docker
+	"
+source="$pkgname-$pkgver.tar.gz::https://github.com/skevetter/devpod/archive/refs/tags/v$pkgver.tar.gz
+	0001-devpod-busybox-base64-decode.patch
+	0002-go-json-experiment-json.patch
+	"
+subpackages="
+	$pkgname-bash-completion
+	$pkgname-zsh-completion
+	$pkgname-fish-completion
+	"
+# net required for downloading go modules
+# no unit tests
+options="net !check"
+
+build() {
+	go build -trimpath -v -o devpod-cli \
+		-ldflags="-X github.com/skevetter/devpod/pkg/version.version=v$pkgver -extldflags=-static"
+}
+
+package() {
+	install -Dm755 devpod-cli "$pkgdir"/usr/bin/devpod-cli
+	ln -s /usr/bin/devpod-cli "$pkgdir"/usr/bin/devpod
+
+	mkdir -p \
+		"$pkgdir"/usr/share/bash-completion/completions \
+		"$pkgdir"/usr/share/zsh/site-functions \
+		"$pkgdir"/usr/share/fish/vendor_completions.d
+
+	./devpod-cli completion bash > "$pkgdir"/usr/share/bash-completion/completions/$pkgname
+	./devpod-cli completion zsh > "$pkgdir"/usr/share/zsh/site-functions/$pkgname
+	./devpod-cli completion fish > "$pkgdir"/usr/share/fish/vendor_completions.d/$pkgname.fish
+}
+
+sha512sums="
+a055288734bb1ff3c1fef5c846da58df11b38ad10dceaadc2a3e7602fb7049d94a5ca328313bc7627827fae7bd17a6709bd8f89412ab2892e96dc139953fffc7  devpod-0.26.3.tar.gz
+ca3d9bc0fdc00eb2e60484803d502f00e280e291b134cd784ebf627f7d60938f405c89539d45e980c31db2752736f1fb8afe08380ea3fe1cbc20f40c81cdad3e  0001-devpod-busybox-base64-decode.patch
+1f1fccb21d8d3b00e8f2b9cbbfdbb09ddc4eedd18574d2d1a00add1a94ee928703d7572c5c2c3de916c37dd057f664a04fae2ac27c6ec7d350bb3c679d38f6a2  0002-go-json-experiment-json.patch
+"
