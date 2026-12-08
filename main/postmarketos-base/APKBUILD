@@ -1,7 +1,7 @@
 # Co-Maintainer: Achill Gilgenast <achill@achill.org>
 maintainer="Clayton Craft <clayton@craftyguy.net>"
 pkgname=postmarketos-base
-pkgver=80
+pkgver=81
 pkgrel=0
 pkgdesc="Meta package for minimal postmarketOS base"
 url="https://postmarketos.org"
@@ -27,13 +27,15 @@ depends="
 	"
 _pmb_recommends="sudo-rs"
 install="
-	$pkgname-nftables-openrc.post-install
 	$pkgname-openrc.post-install
 	$pkgname-openrc.post-upgrade
 	$pkgname.post-install
 	$pkgname.post-upgrade
 	"
-triggers="$pkgname.trigger=/usr/share/deviceinfo"
+triggers="
+	$pkgname.trigger=/usr/share/deviceinfo
+	$pkgname-openrc.trigger=/etc/init.d:/etc/user/init.d
+	"
 subpackages="
 	$pkgname-apk:_apk
 	$pkgname-core
@@ -41,7 +43,6 @@ subpackages="
 	$pkgname-fwupd
 	$pkgname-mesa
 	$pkgname-nftables
-	$pkgname-nftables-openrc:nftables_openrc
 	$pkgname-nosplash
 	$pkgname-openrc
 	$pkgname-ssh
@@ -86,12 +87,15 @@ _source644="
 	usr/lib/udev/rules.d/20-zinitix-input.rules
 	usr/lib/udev/udev.conf
 	usr/share/mkinitfs/files/postmarketos-base.files
+	usr/share/openrc-preset/system
+	usr/share/openrc-preset/user
 	"
 _source755="
 	etc/init.d/deferred-initcalls
 	etc/init.d/swapfile
 	etc/init.d/tmpfs
 	usr/bin/swapfile
+	usr/libexec/openrc-apk-trigger
 	"
 
 # Avoid filename based checksum conflicts by including the whole path:
@@ -196,13 +200,6 @@ nftables() {
 	mkdir "$subpkgdir"
 }
 
-nftables_openrc() {
-	install_if="$pkgname-openrc=$pkgver-r$pkgrel nftables"
-	depends="nftables-openrc openrc"
-
-	mkdir -p "$subpkgdir"
-}
-
 nosplash() {
 	pkgdesc="Empty package to remove splash screen entirely"
 	provides="postmarketos-bootsplash-virtual"
@@ -274,6 +271,9 @@ openrc() {
 	amove etc/init.d/deferred-initcalls
 	amove etc/init.d/swapfile
 	amove etc/init.d/tmpfs
+	amove usr/libexec/openrc-apk-trigger
+	amove usr/share/openrc-preset/system
+	amove usr/share/openrc-preset/user
 }
 
 baselayout() {
@@ -315,8 +315,11 @@ de4d8f258cb2ce654be15abe0188caa6ca9cc163fd45350f2025e7e9d043878e3f1202ef9033b1b1
 7396c2adc7808a995162cd20c0e8b327675eb5e616e936e65887a4581eb4d134f9911202bb269e0541643d0c1cb6955bf590bc4df8bafc6ecf2bf7fc63385e3c  rootfs-usr-lib-udev-rules.d-20-zinitix-input.rules
 720dfd3f929ffe92c087cc96f5b2bdd19c6f6cf4b6fb0b4b6fc9fbad26132968c26b70d6e9909818d2c13543912d095f79252e944a2441b804eeb1e4a6030fd8  rootfs-usr-lib-udev-udev.conf
 5ea0a2c8736fd9cf8d19c1a52a4dd3d717a591f31d63acea2f6f0429059039114e250e9eaa5062b8caf821f6fdecb1601907735361555db8c3792465b27e368c  rootfs-usr-share-mkinitfs-files-postmarketos-base.files
+4baf67ee2d5a17a3cc10f47d899cd351b05555090a65aa6b75feac59653680f31202e4d8d96183868c78f28f5ece49c02212dc234a4accd93bbc17e0a7fbedcb  rootfs-usr-share-openrc-preset-system
+fe588e8d14843f75406a6be36ccdac15f34ee286bed224e32d72ef2ddbccc0e2df12ac6647001e7e05c4be0fc2f89a2c29edece10529e98e69d0ff6095f83bb5  rootfs-usr-share-openrc-preset-user
 3c049c5e6fbe3079ac333f416cbaf5d3890a7941b79d68741bfc861ee94358fba6d8b72614fe99ab84563f9208613037c6702a7d0fc5a6dfa9d0518b5a13b0cb  rootfs-etc-init.d-deferred-initcalls
 42d6bce78b6e3c118dcbd9228b138661a05f8f321f17457e8df8f2398c0b780399d8d056f0a7c50d91557ac8698ab37dde61ec1a13fd69a7b3faad092f126580  rootfs-etc-init.d-swapfile
 2eaa20c037ce606706a746d38a1cad9aa040c06279c4f34973b8d140d23d8639910717655692d9a0f12ccc25570e9cb4248f5a00b7cc25658a786d0d35303d2a  rootfs-etc-init.d-tmpfs
 fb295ce9fb920e50544c7529accfd168e7225a6768ebdc786bd4ceac3ad2b1229d6abdbc8c67c306697b04b6385b38ff8e0fe79f87d0c8cd783447f862f6d170  rootfs-usr-bin-swapfile
+14ee00a082d32503d6ab13cb8e81ac35bc705f9655af6c6eb113bf37ecb49c9b31bd44fda90717209a87c32a8e670e7da8fec19ade22e42465314873f7b1cb56  rootfs-usr-libexec-openrc-apk-trigger
 "

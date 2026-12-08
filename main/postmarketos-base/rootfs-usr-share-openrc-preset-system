@@ -1,0 +1,88 @@
+# Preset file used by the apk trigger script to enable system services located
+# in /etc/init.d/ by installing them to /usr/libexec/rc/runlevels/
+#
+# syntax is as follows:
+#    <SVC> <RUNLEVEL>
+# where <RUNLEVEL> can be: sysinit, boot, default, shutdown.
+
+# udev
+udev sysinit
+udev-trigger sysinit
+udev-settle sysinit
+udev-postmount default
+
+# systemd sysusers/tmpfiles
+systemd-sysusers sysinit
+systemd-tmpfiles-setup-dev-early sysinit
+systemd-tmpfiles-setup-dev sysinit
+
+# sysinit/boot runlevel
+devfs sysinit
+dmesg sysinit
+bootmisc boot
+hostname boot
+hwclock boot
+logbookd boot
+modules boot
+sysctl boot
+systemd-tmpfiles-setup boot
+tmpfs boot
+unudhcpd.usb0 boot
+
+# default runlevel
+sshd default
+swapfile default
+local default
+postmarketos-zram-swap default
+
+# on shutdown
+killprocs shutdown
+mount-ro shutdown
+savecache shutdown
+systemd-tmpfiles-clean shutdown
+
+# TODO: Sort all these - they all come from base and UI packages' post-install
+cgroups default
+dbus default
+haveged default
+chronyd default
+rfkill default
+routewrangler default
+backlight default
+
+adsp-audio default
+bluetooth default
+brightnessctl default
+buffyboard default
+cros-keyboard-map boot
+elogind default
+fbkeyboard default
+gdm default
+greetd default
+hfd-service default
+hkdm default
+iio-sensor-proxy default
+keyd boot
+kodi default
+lightdm default
+mdss-fb-init-hack default
+modemmanager default
+msm-firmware-loader sysinit
+msm-firmware-loader-unpack boot
+networkmanager default
+ofono default
+repowerd default
+retroarch default
+sddm default
+seatd default
+sensorfw default
+sleep-inhibitor default
+tinydm default
+usb-signaller default
+wcnss-wlan default
+openrc-settingsd default
+wpa_supplicant default
+iwd default
+
+apk-polkit-server default
+cupsd default

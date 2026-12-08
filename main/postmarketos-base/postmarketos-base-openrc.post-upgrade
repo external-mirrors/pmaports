@@ -11,6 +11,11 @@ old_ver_less() {
     [ "$OLD_VER" != "$1" -a "$(echo -e "$1\n$OLD_VER" | sort -V | head -n1)" = "$OLD_VER" ]
 }
 
+# TODO: We are introducing openrc presets, we need to disable all services
+#       specified in the preset so they're properly enabled in /usr
+echo "placeholder"
+exit 0
+
 # postmarketos-base version 30 moved us to logbookd but we forgot to disable
 # syslog... The easiest way to solve this is to just do the upgrade again, sorry
 # to anyone who manually disabled logbookd again...
@@ -57,18 +62,18 @@ rm -rf /etc/zoneinfo
 sed -i -e "s% /boot \(fat32\|fat16\) defaults 0 0$% /boot vfat umask=0077,nodev,nosuid,noexec,nosymfollow,codepage=437,iocharset=ascii 0 0%g" /etc/fstab
 sed -i -e "s% /boot ext2 defaults 0 0$% /boot ext2 nodev,nosuid,noexec 0 0%g" /etc/fstab
 
-# To turn pmos-zram-swap into a no-op, set: deviceinfo_zram_swap_pct="0"
-rc-update -q add postmarketos-zram-swap default
-# We once enabled tmpfs in default, when it needs bootmisc: pma#2473
-rc-update -qq del tmpfs default || true
-# To disable mounting /tmp as tmpfs, set tmpfs_size=0 in /etc/conf.d/tmpfs
-rc-update -q add tmpfs boot
-# sysusers.d and tmpfiles.d are hard dependencies of the rootfs and should
-# always be enabled, so forcing this on upgrade will not impact users
-rc-update -q add systemd-tmpfiles-setup boot
-rc-update -q add systemd-tmpfiles-clean shutdown
-rc-update -q add systemd-sysusers sysinit
-rc-update -q add systemd-tmpfiles-setup-dev-early sysinit
-rc-update -q add systemd-tmpfiles-setup-dev sysinit
+## To turn pmos-zram-swap into a no-op, set: deviceinfo_zram_swap_pct="0"
+#rc-update -q add postmarketos-zram-swap default
+## We once enabled tmpfs in default, when it needs bootmisc: pma#2473
+#rc-update -qq del tmpfs default || true
+## To disable mounting /tmp as tmpfs, set tmpfs_size=0 in /etc/conf.d/tmpfs
+#rc-update -q add tmpfs boot
+## sysusers.d and tmpfiles.d are hard dependencies of the rootfs and should
+## always be enabled, so forcing this on upgrade will not impact users
+#rc-update -q add systemd-tmpfiles-setup boot
+#rc-update -q add systemd-tmpfiles-clean shutdown
+#rc-update -q add systemd-sysusers sysinit
+#rc-update -q add systemd-tmpfiles-setup-dev-early sysinit
+#rc-update -q add systemd-tmpfiles-setup-dev sysinit
 
 exit 0

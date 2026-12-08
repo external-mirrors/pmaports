@@ -1,0 +1,130 @@
+#!/bin/sh
+# shellcheck disable=SC3043
+#
+# This is meant to be called by an apk trigger. By splitting the logic out
+# into a new script, one can easily modify/test/debug this logic without having
+# to rebuild the package that installs it.
+
+. /usr/libexec/rc/sh/functions.sh
+
+presetdir="/usr/share/openrc-preset"
+presets="
+	system:runlevels=/etc/init.d
+	user:user/runlevels=/etc/user/init.d
+"
+
+# First directory will be used to preset services
+paths="/usr/libexec/rc:/etc"
+
+rc_update_add() {
+	local svc="$1"
+	local runlvl="$2"
+	if ! [ -e "$svc" ]; then
+		return 0
+	fi
+
+	if ! [ -d "$runlvl" ]; then
+		mkdir -p "$runlvl"
+	fi
+
+	if ! [ -h "$runlvl/$(basename "$svc")" ] || [ "$(readlink "$svc")" = "/dev/null" ]; then
+		# only do it for services that aren't yet added
+		ebegin "$(basename "$svc") to runlevel $(basename "$runlvl")"
+		ln -s "$svc" "$runlvl"
+		eend $?
+	fi
+}
+
+preset_svcs() {
+	local presetfile="$1"
+	local runleveldir="$2"
+	local initdir="${3-"/etc/init.d"}"
+	local svc
+	local runlevel
+
+	while read -r line; do
+		case "$line" in
+			"#*"|"")
+				continue
+				;;
+			*)
+				svc="${line%% *}"
+				runlevel="${line##* }"
+				rc_update_add "$initdir"/"$svc" "$runleveldir"/"$runlevel"
+				;;
+		esac
+	done < "$1"
+}
+
+remove_old_svcs() {
+	local presetfile="$1"
+	local runleveldir="$2"
+	local initdir="${3-"/etc/init.d"}"
+
+	for runlevel in "$runleveldir"/*; do
+		[ "$runlevel" = "$runleveldir/*" ] && break # no entries
+		for svc in "$runlevel"/*; do
+			[ "$svc" = "$runleveldir/$runlevel/*" ] && break # no entries
+			if ! grep -q "^$(basename "$svc") $(basename "$runlevel")" "$presetfile" ||
+				( [ -h "$svc" ] && ! [ -e "$(readlink "$svc")" ] ); then
+				ebegin "housekeeping: removing $svc from runlevel $runlevel"
+				rm "$svc"
+				eend $?
+			fi
+		done
+	done
+}
+
+rc_preset() {
+	local tmp
+	local presetfile
+	local runleveldir
+	local initdir
+	local path="$(echo "$paths" | cut -d':' -f1)"
+	for preset in $presets; do
+		tmp="${preset##*:}"
+		runleveldir="$path/${tmp%%=*}"
+		initdir="${tmp##*=}"
+		presetfile="$presetdir/${preset%%:*}"
+
+		einfo "$presetfile: presetting $runleveldir"
+		eindent
+		remove_old_svcs "$presetfile" "$runleveldir" "$initdir"
+		preset_svcs "$presetfile" "$runleveldir" "$initdir"
+		eoutdent
+	done
+}
+
+cleanup() {
+	local tmp
+	local presetfile
+	local runleveldir
+	local initdir
+	local svc_name
+	local defpath="$(echo "$paths" | cut -d':' -f1)/runlevels"
+	for p in ${paths/:/ }; do
+		if [ "$p/runlevels" = "$defpath" ]; then
+			continue
+		fi
+		einfo "$p/runlevels: cleaning up duplicates"
+		eindent
+
+		# We intentionally only do this for system services.
+		# This is done because we previously used post-install scripts
+		# that installed symlinks to /etc/runlevels.
+		for runlevel in "$p/runlevels"/*; do
+			for svc in "$runlevel"/*; do
+				svc_name="$(basename "$svc")"
+				runlevel_name="$(basename "$runlevel")"
+				if [ -h "$defpath/$runlevel_name/$svc_name" ] && [ "$(readlink "$svc")" = "$(readlink "$defpath/$runlevel_name/$svc_name")" ]; then
+					ebegin "$svc"
+					rm "$svc"
+					eend $?
+				fi
+			done
+		done
+	done
+}
+
+rc_preset
+cleanup
