@@ -1,0 +1,15 @@
+# Preset file used by the apk trigger script to enable user services located
+# in /etc/user/init.d/ by installing them to /usr/libexec/rc/user/runlevels/.
+# Please keep this file reasonably alphabetically sorted.
+#
+# Syntax is as follows:
+#    <SVC>[=<TARGET>] <RUNLEVEL>
+# Where <RUNLEVEL> can be: boot, default, shutdown.
+#
+# A symlink can be automatically created (e.g. unudhcpd.usb0 -> unudhcpd) by
+# specifying a <TARGET>.
+
+dbus boot
+pipewire default
+pipewire-pulse default
+wireplumber default

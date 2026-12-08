@@ -1,0 +1,115 @@
+# Preset file used by the apk trigger script to enable system services located
+# in /etc/init.d/ by installing them to /usr/libexec/rc/runlevels/.
+# Please keep this file reasonably alphabetically sorted.
+#
+# Syntax is as follows:
+#    <SVC>[=<TARGET>] <RUNLEVEL>
+# Where <RUNLEVEL> can be: sysinit, boot, default, shutdown.
+#
+# A symlink can be automatically created (e.g. unudhcpd.usb0 -> unudhcpd) by
+# specifying a <TARGET>.
+
+# Core services
+
+## udev
+udev sysinit
+udev-postmount default
+udev-settle sysinit
+udev-trigger sysinit
+
+## systemd sysusers/tmpfiles
+systemd-sysusers sysinit
+systemd-tmpfiles-clean shutdown
+systemd-tmpfiles-setup boot
+systemd-tmpfiles-setup-dev sysinit
+systemd-tmpfiles-setup-dev-early sysinit
+
+bootmisc boot
+hostname boot
+hwclock boot
+logbookd boot
+modules boot
+sysctl boot
+tmpfs boot
+unudhcpd.usb0=unudhcpd boot
+
+backlight default
+cgroups default
+chronyd default
+local default
+postmarketos-zram-swap default
+rfkill default
+sshd default
+swapfile default
+
+killprocs shutdown
+mount-ro shutdown
+savecache shutdown
+
+devfs sysinit
+dmesg sysinit
+
+# UI-related services to enable
+
+## common
+apk-polkit-server default
+bluetooth default
+cupsd default
+dbus default
+elogind default
+greetd default
+haveged default
+hkdm default
+modemmanager default
+networkmanager default
+ofono default
+openrc-settingsd default
+routewrangler default
+seatd default
+sleep-inhibitor default
+tinydm default
+usb-signaller default
+# Note: Enable both wpa_supplicant and iwd, under the assumption that only one
+# will be installed (thanks to postmarketos-base-wifi provides)
+wpa_supplicant default
+iwd default
+
+## buffyboard
+buffyboard default
+
+## fbkeyboard
+fbkeyboard default
+
+## gnome
+gdm default
+
+## kodi
+kodi default
+
+## mate / xfce
+lightdm default
+
+## retroarch
+retroarch default
+
+## plasma
+sddm default
+
+## lomiri
+repowerd default
+
+# Device-specific things to enable
+adsp-audio default
+cros-keyboard-map boot
+
+## sensors
+hfd-service default
+iio-sensor-proxy default
+sensorfw default
+
+## qcom
+keyd boot
+mdss-fb-init-hack default
+msm-firmware-loader sysinit
+msm-firmware-loader-unpack boot
+wcnss-wlan default

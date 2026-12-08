@@ -1,8 +1,4 @@
 #!/bin/sh
-# WARNING: do not symlink this file to postmarketos-base.post-install!
-# Otherwise it will enable services, as listed in that file. And we don't want
-# this to happen during upgrade, especially not automatically enabling the sshd
-# service! (build.postmarketos.org#85)
 
 # The old version of the package is passed in as the second argument
 OLD_VER="$2"
@@ -18,17 +14,10 @@ if old_ver_less "31-r1"; then
     echo "## postmarketos-base migrating to logbookd ##"
     echo "## The initial upgrade didn't disable syslog, we're doing that now ##"
     echo "## If you want to keep using syslog, undo the following changes ##"
+    # logbookd is enabled in the preset
     set -x
-    rc-update add logbookd boot
     rc-update del syslog boot
     set +x
-fi
-
-# unudhcpd is now OpenRC-managed, previously it was started by the initramfs and
-# kept running completely unmanaged. Enable it on upgrade
-if old_ver_less "71-r0"; then
-    ln -s /etc/init.d/unudhcpd /etc/init.d/unudhcpd.usb0
-    rc-update add unudhcpd.usb0 boot
 fi
 
 # Fixup old pmOS installations that run setup-timezone without "-i" option
@@ -56,19 +45,5 @@ rm -rf /etc/zoneinfo
 # This should be safe to remove after some releases, probably v25.06
 sed -i -e "s% /boot \(fat32\|fat16\) defaults 0 0$% /boot vfat umask=0077,nodev,nosuid,noexec,nosymfollow,codepage=437,iocharset=ascii 0 0%g" /etc/fstab
 sed -i -e "s% /boot ext2 defaults 0 0$% /boot ext2 nodev,nosuid,noexec 0 0%g" /etc/fstab
-
-# To turn pmos-zram-swap into a no-op, set: deviceinfo_zram_swap_pct="0"
-rc-update -q add postmarketos-zram-swap default
-# We once enabled tmpfs in default, when it needs bootmisc: pma#2473
-rc-update -qq del tmpfs default || true
-# To disable mounting /tmp as tmpfs, set tmpfs_size=0 in /etc/conf.d/tmpfs
-rc-update -q add tmpfs boot
-# sysusers.d and tmpfiles.d are hard dependencies of the rootfs and should
-# always be enabled, so forcing this on upgrade will not impact users
-rc-update -q add systemd-tmpfiles-setup boot
-rc-update -q add systemd-tmpfiles-clean shutdown
-rc-update -q add systemd-sysusers sysinit
-rc-update -q add systemd-tmpfiles-setup-dev-early sysinit
-rc-update -q add systemd-tmpfiles-setup-dev sysinit
 
 exit 0
