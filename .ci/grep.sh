@@ -184,6 +184,16 @@ if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
 		fi
 	fi
 
+	# Disallow using post-install scripts to enable OpenRC services
+	OPENRC_POSTINSTALL_SCRIPTS=$(git show --pretty="" --name-only --diff-filter=AMR "$CI_MERGE_REQUEST_DIFF_BASE_SHA"..HEAD | grep "post-\(install\|upgrade\)" || true)
+	if [ -n "$OPENRC_POSTINSTALL_SCRIPTS" ]; then
+		if grep -qr 'rc-update' --exclude-dir='device/archived/**' --exclude='main/postmarketos-base/postmarketos-base-openrc.post-upgrade' -- $OPENRC_POSTINSTALL_SCRIPTS; then
+			echo "ERROR: Please enable OpenRC services in the postmarketos-base preset files"
+			echo "instead of manually enabling them in the following post-install scripts:"
+			grep --color=always -r 'rc-update' --exclude-dir='device/archived/**' --exclude='main/postmarketos-base/postmarketos-base-openrc.post-upgrade' -- $OPENRC_POSTINSTALL_SCRIPTS
+		fi
+	fi
+
 	# Disallow adding packages without a maintainer set
 	NEW_APKBUILDS=$(git show --pretty="" --name-only --diff-filter=A "$CI_MERGE_REQUEST_DIFF_BASE_SHA"..HEAD | grep APKBUILD || true)
 
