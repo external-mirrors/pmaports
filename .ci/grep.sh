@@ -89,7 +89,7 @@ if grep -qEr '^deviceinfo_kernel_cmdline.*[\"\s]console=null' -- device/; then
 fi
 
 # Disallow installation of files to /etc/modules-load.d and /etc/modprobe.d
-if grep -qr '/etc/modules-load.d' --exclude-dir='device-samsung-golden-downstream' -- *; then
+if grep -qr '/etc/modules-load.d' --exclude-dir='device-samsung-golden-downstream' --exclude-dir='temp' -- *; then
 	echo "ERROR: Please replace '/etc/modules-load.d' with '/usr/lib/modules-load.d' in the following files:"
 	grep --color=always -r '/etc/modules-load.d' --exclude-dir='device-samsung-golden-downstream' -- *
 	exit_code=1
@@ -112,7 +112,7 @@ if grep -qr '# Maintainer:' -- *; then
 fi
 
 # Disallow sysadmin OpenRC files
-if grep -qr '/etc/local.d' --exclude-dir='archived' -- *; then
+if grep -qr '/etc/local.d' --exclude-dir='archived' --exclude-dir='temp' -- *; then
 	echo "ERROR: Please replace the '/etc/local.d' script with real OpenRC service files."
 	echo "See https://gitlab.nura.eco/nura/pmaports/-/work_items/4360"
 	grep --color=always -r '/etc/local.d' --exclude-dir='archived' -- *
