@@ -143,6 +143,14 @@ if grep -qr 'pkgname-nonfree-firmware' --exclude-dir='archived' -- *; then
 	exit_code=1
 fi
 
+# Disallow using post-install scripts to enable OpenRC services
+OPENRC_POSTINSTALL_SCRIPTS=$(find . -name '*.post-install')
+if grep -qr 'rc-update add' --exclude-dir='archived' --exclude='postmarketos-base-openrc.post-upgrade' -- $OPENRC_POSTINSTALL_SCRIPTS; then
+	echo "ERROR: Please enable OpenRC services in the postmarketos-base preset files"
+	echo "instead of manually enabling them in the following post-install scripts:"
+	grep --color=always -r 'rc-update add' --exclude-dir='archived' -- $OPENRC_POSTINSTALL_SCRIPTS
+fi
+
 if [ -n "$CI_MERGE_REQUEST_DIFF_BASE_SHA" ]; then
 	# Find all added, modified or renamed kernel APKBUILDs in main, community or testing
 	MODIFIED_MAINLINE_KERNEL_PACKAGES=$(git show --pretty="" --name-only --diff-filter=AMR "$CI_MERGE_REQUEST_DIFF_BASE_SHA"..HEAD | grep "device/\(main\|community\|testing\)/linux-.*/APKBUILD" || true)
