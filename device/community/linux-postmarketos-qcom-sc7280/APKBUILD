@@ -4,7 +4,7 @@ maintainer="Luca Weiss <luca@lucaweiss.eu>"
 _flavor="postmarketos-qcom-sc7280"
 pkgname=linux-$_flavor
 pkgver=7.2.9
-pkgrel=3
+pkgrel=4
 pkgdesc="Mainline Kernel fork for SC7280/SM7325/QCM6490 devices"
 arch="aarch64"
 _carch="arm64"
@@ -35,14 +35,14 @@ makedepends="
 
 _repo="linux"
 _config="config-$_flavor.$arch"
-_tag="v$pkgver-sc7280"
+_commit="e47e92b09e284f8446db6bd0713170923e22c9b5"
 
 # Source
 source="
-	https://github.com/sc7280-mainline/$_repo/archive/refs/tags/$_tag/$_repo-$_tag.tar.gz
+	https://github.com/sc7280-mainline/$_repo/archive/$_commit/$_repo-$_commit.tar.gz
 	$_config
 "
-builddir="$srcdir/$_repo-$pkgver-sc7280"
+builddir="$srcdir/$_repo-$_commit"
 
 prepare() {
 	default_prepare
@@ -78,6 +78,6 @@ package() {
 }
 
 sha512sums="
-4852430f42a9e45833d590559875b869405d8d28d93fb9111f9b25f0b0d336c36d9be6a56a27da9c3cde642df17f792055729fa41256f51860794db3afdae674  linux-v7.2.9-sc7280.tar.gz
-54ec1fe2de9c9af8a549ea27b47c77f24b62df351dcafddb0c1723a664beec7db7556ee39b334be3fb1dd5ed84c571ad4713bca1765f0ead590433c61f2b0ff3  config-postmarketos-qcom-sc7280.aarch64
+b5ee7b361b1e0d14600a3d971d4f62ae60028941d6bc36461be8731246887d6e01257a69621f1d09039625074fcb1590d52feca4f7cc4b12d53325dbe6be5b31  linux-e47e92b09e284f8446db6bd0713170923e22c9b5.tar.gz
+0e00eb52d1fa16a708fa16bbb60069d94c189643259284bf384bb3f2fa114733ce9f89342f03c839c2b4fdacedfa5db69644cf7f9d4f2803ed13813e3fbeca41  config-postmarketos-qcom-sc7280.aarch64
 "
