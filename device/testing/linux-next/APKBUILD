@@ -1,7 +1,7 @@
 # Co-Maintainer: Achill Gilgenast <achill@achill.org>
 maintainer="Aelin <aelin@postmarketos.org>"
 pkgname=linux-next
-pkgver=7.4_git20261123
+pkgver=7.4_git20261215
 pkgrel=0
 _nextver="${pkgver#*_git}"
 pkgdesc="Linux next kernel"
@@ -56,11 +56,16 @@ makedepends="
 # Nathan's fork, he does not have time to upstream them right now but would be
 # happy if someone else did:
 # https://lore.kernel.org/linuxppc-dev/aXs8sgAcci9FKKpx@luna/
+
+# https://lore.kernel.org/all/20261126000439.318058-1-rosenp@gmail.com/
+# Fix build failure in btintel_pcie.c
 source="
 	https://git.kernel.org/pub/scm/linux/kernel/git/next/linux-next.git/snapshot/linux-next-next-$_nextver.tar.gz
 
 	0001-WIP-arch-powerpc-boot-Support-LLVM-1-in-wrapper-scri.patch
 	0002-WIP-arch-powerpc-boot-Add-z-norelro.patch
+
+	20261126000439.318058-1-rosenp@gmail.com.patch
 
 	config-next.aarch64
 	config-next.armv7
@@ -115,13 +120,14 @@ package() {
 }
 
 sha512sums="
-ef385ce7137e2540fac6d061d226292f89dfee70dad2c690046af4773ab3ebf6aa8149c85fb593eee5d5f836b76b47e3bfbbac881e9c0decad258d86ac0d8ca0  linux-next-next-20261123.tar.gz
+a75fb2e127426171001f4a3d11e4e5c482562b8ed3672b33c919c7713f2e0c53630c764314b854bb8982a0996165a3e2be4afd7e6017994c9135ce54428603aa  linux-next-next-20261215.tar.gz
 1f11df2480e9f691573283597160b4c806e492cdca4825f3acb3afb70bde43abfab487bcde1f5553b431a702a0039479d041b0ce7859970e706b5a51d2ad8fb0  0001-WIP-arch-powerpc-boot-Support-LLVM-1-in-wrapper-scri.patch
 302c20c85559fc9b3b2420ed25be1bfbb76c87f2a470e4141c32e9542cf1f5c6b3b5a7847231a3eaa0f6bc0e5942d0c1599e807175dcf5e63469704c3d6adde3  0002-WIP-arch-powerpc-boot-Add-z-norelro.patch
-b2729426761ad4f3fb080dd50da2e6862c6c7164c2237af98489ecef1078d9cece31d0138feb40d214423ac76ab35ad152a9a64981a347e23d44e766895c4c21  config-next.aarch64
-8a05391619363967cb3e504a1b775c116fe9da80d5531bf9b23b8b6077d1746be92542d42cf4da381fc3b8089fe185f75886a3fafa7b8b108b43ae2b81caa92a  config-next.armv7
-14adf6879cebbec38b07218b6bff0c1b505fb69a22f204b490b94332a1bac1ca4b62716560fec8b7382fd373d577f06edb6595360d10490eee52d4a018fb464a  config-next.loongarch64
-3994d90764c6b075a24d6531bea8050506a7af447da2d38351d79fe84783f003f56a5d2b2caccc416f50782c34238ffdef356320bc06db212169c34c35ff962a  config-next.ppc64le
-e4bf855b020f6a0007ab8823cae4553efbaacbf34a62f56d6754730555c223affc6ab316b4f94a8ee360edf7a39eb9f57486f05a1ecb68b5dbd5689535f948f5  config-next.riscv64
-386cf87d93e968e6961871f611935b317953d6adf00d6bf63bfdb5968c0b8910b6f882eecbecbbd873b9988edc4338cac7f9886e3bdf11841fa4ed67c162b728  config-next.x86_64
+17bab7dadd19e099b7dc96aa9fc9b7dd5317e54026a45ae1a4920d180e0dce0e5516a6d45991420d46f1e65ff16b5a76576b0ba9e8c6fa769058c27501d250d5  20261126000439.318058-1-rosenp@gmail.com.patch
+c0ba54e9cd419cf2170ee9b2f2ce966253cfcb00e9159c0771eaefbef14b027765b908d9ddae11b7806361aa95edd59f2a367c5cb44fa848e1b35eaaf375a88f  config-next.aarch64
+af9300ec7e39d0045d52cf33e72a9b4cf6c3d1f5f1026efaba7c73f8decf9493fdd5169a066058cfbd7a6738f31872362bc3357ac85b45199898cbe865d9bb0d  config-next.armv7
+e859a05b24ab516f313928b2bd9b3abc0dca0e8e354ac5cb0f48602efa7fd0074704d8739661a60fb1985a81ca337d637dad656c7148726dce7d3b7deb6084f1  config-next.loongarch64
+b224037b8886ca493a604bc59e042ff254087bc1d9e1b9a420a15543db0200d4da44b5a39c66110e5356f31fc34e3d452b1749aad9bf38cbe2ee99d34e7cfbb4  config-next.ppc64le
+f940c9da3a77acb767a6db80a99da9949913c1f8cacbadd5c28325ff2200792c67605394a36db1dd17624098c377fdab03897f9b83f8892e481fb7b329bd69f7  config-next.riscv64
+09925d62bd1ee79b67c37feb5989a74acaed77f70cd067c7a2380f744bfca82916fc4d2cde3abbce7aabfc7044ecef20c30a08857763124106ee8bf2edbd91bb  config-next.x86_64
 "
