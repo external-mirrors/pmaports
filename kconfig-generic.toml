@@ -133,11 +133,12 @@ MSM_LCC_8960 = "m"
 
 # cryptography codecs and interfaces
 ["category:crypto".">=0.0.0"."x86 x86_64"]
-CRYPTO_AES_NI_INTEL = "m"
 CRYPTO_DEV_CCP = "y"
 CRYPTO_DEV_CCP_DD = "y"
 ["category:crypto"."<7.1.0"."x86_64"]
 CRYPTO_GHASH_CLMUL_NI_INTEL = "m"
+["category:crypto"."<next"."x86_64"]
+CRYPTO_AES_NI_INTEL = "m"
 
 # ethernet controllers, etc.
 ["category:ethernet".">=0.0.0"."all"]
