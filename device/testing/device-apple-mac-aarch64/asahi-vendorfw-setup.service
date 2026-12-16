@@ -1,0 +1,16 @@
+[Unit]
+Description=Load Apple Silicon vendor firmware from the ESP
+Documentation=https://asahilinux.org/docs/platform/open-os-interop/#firmware-provisioning
+DefaultDependencies=no
+# only start on macs
+ConditionPathExists=/proc/device-tree/chosen/asahi,efi-system-partition
+Wants=modprobe@nvme_apple.service
+After=modprobe@nvme_apple.service
+# needs to start before udev so drivers can find firmware
+Before=systemd-udevd.service
+Wants=asahi-vendorfw-copy.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/asahi-vendorfw-setup

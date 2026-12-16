@@ -2,7 +2,7 @@
 maintainer="Clayton Craft <clayton@craftyguy.net>"
 pkgname=device-apple-mac-aarch64
 pkgdesc="Apple M-series Macs"
-pkgver=11
+pkgver=12
 pkgrel=0
 url="https://postmarketos.org"
 license="MIT"
@@ -20,18 +20,28 @@ depends="
 "
 makedepends="devicepkg-dev systemd-boot"
 source="
+	asahi-vendorfw-copy.service
+	asahi-vendorfw-setup.service
+	asahi-vendorfw-udevd.conf
 	bluetooth-reload
 	deviceinfo
 	initramfs_copy_vendorfw.sh
 	initramfs_setup_vendorfw.sh
+	m1n1-update
+	m1n1-update.path
+	m1n1-update.service
+	m1n1.transfer
 	modules-initfs
 	os-installer-deploy.sh
+	preset
 "
 subpackages="
 	$pkgname-audio
+	$pkgname-duranium
 	$pkgname-os-installer:os_installer
 	$pkgname-vulkan
 "
+triggers="$pkgname-duranium.trigger=/boot/dtbs-asahi/apple:/usr/share/m1n1/m1n1.bin:/usr/share/u-boot-asahi/u-boot-nodtb.bin"
 
 build() {
 	devicepkg_build $startdir $pkgname
@@ -71,6 +81,51 @@ audio() {
 	mkdir -p "$subpkgdir"
 }
 
+duranium() {
+	pkgdesc="Duranium support for Apple M-series Macs"
+	install_if="$pkgname=$pkgver-r$pkgrel postmarketos-duranium"
+
+	# The vendorfw units mount a tmpfs with the firmware on this dir in the
+	# rootfs. /usr is read-only on Duranium, so the mountpoint must already
+	# exist in the image
+	mkdir -p "$subpkgdir"/usr/lib/firmware/vendor
+
+	# m1n1 stage 2 is tightly bound to the kernel version so we have to grab newer
+	# versions of it via sysupdate and install them in the esp. The m1n1-update
+	# script keeps the old bin for manual recovery
+	install -Dm644 "$srcdir"/m1n1.transfer \
+		-t "$subpkgdir"/usr/lib/sysupdate.d
+	install -Dm644 "$srcdir"/m1n1-update.path \
+		-t "$subpkgdir"/usr/lib/systemd/system
+	install -Dm644 "$srcdir"/m1n1-update.service \
+		-t "$subpkgdir"/usr/lib/systemd/system
+	install -Dm755 "$srcdir"/m1n1-update \
+		-t "$subpkgdir"/usr/libexec
+	install -Dm644 "$srcdir"/preset \
+		"$subpkgdir"/usr/lib/systemd/system-preset/60-"$subpkgname".preset
+
+	# Everything under initrd-extra is appended to the UKI's initramfs by
+	# mkosi (see mkosi.finalize in the duranium-build repo)
+	local extra="$subpkgdir"/usr/lib/duranium/initrd-extra
+
+	# The initramfs's /usr is read-only, so the firmware symlink must be
+	# shipped instead of created at boot. It resolves once the setup
+	# script has extracted /vendorfw
+	mkdir -p "$extra"/usr/lib/firmware
+	ln -s /vendorfw "$extra"/usr/lib/firmware/vendor
+
+	install -Dm644 "$srcdir"/asahi-vendorfw-setup.service \
+		-t "$extra"/usr/lib/systemd/system/
+	install -Dm644 "$srcdir"/asahi-vendorfw-copy.service \
+		-t "$extra"/usr/lib/systemd/system/
+	install -Dm644 "$srcdir"/asahi-vendorfw-udevd.conf \
+		"$extra"/usr/lib/systemd/system/systemd-udevd.service.d/asahi-vendorfw.conf
+	install -Dm755 "$srcdir"/initramfs_setup_vendorfw.sh \
+		"$extra"/usr/libexec/asahi-vendorfw-setup
+	install -Dm755 "$srcdir"/initramfs_copy_vendorfw.sh \
+		"$extra"/usr/libexec/asahi-vendorfw-copy
+}
+
 os_installer() {
 	install_if="$pkgname=$pkgver-r$pkgrel postmarketos-ui-os-installer"
 	description="Support for using os-installer"
@@ -86,10 +141,18 @@ vulkan() {
 }
 
 sha512sums="
+11c42d4a3da94bb1d29ac586960426f85a7086eeb07f12f6ef842aeb9504c08ab8302fe4ad03fdf00ba22658a42a43a99f435144d7a1dfa369cac82640ebeaa9  asahi-vendorfw-copy.service
+92c60a4f2e341ba14ada924db506080331e6e360e31e15a9c85b51b66ca114147dfc671cb2b256beea2ef8a81d120ace1d8d020082eee7dc15cd1e6d9c1d9326  asahi-vendorfw-setup.service
+9bec03fe134df9312f67f6f2f6994ab4f6573f9c23312003130201ff358201b4b631076ec993a2a1d891e9963e4828db8a73d3d7e5c880e6f472dc3fdc23d659  asahi-vendorfw-udevd.conf
 a28b763496f090e1a09f74aa9103f26026928927542b0bdcab6250460858f30a2d0908dfeb41fc69439c90afb77a6573b6f91f5be037ae7f63c7bed604df2d1b  bluetooth-reload
 77e5339d871af8166a5da0bb0adbc4b4f5863a4eb2458fbf1383ef1fd7f9cdb021a9aa3d8f43d772f5770f9d059d85f0272668e0f411aab74426f62788b328e7  deviceinfo
 f111ddc0484f079af23520dcc9b4d909b55da327aec91545921a4ceafc52b21d88f37fbdb702e51ca1e49440b6afc2011ada8b681c1801f572bddc9cd34c9d9e  initramfs_copy_vendorfw.sh
-11d5d6af50ed73e7e6940f7d56730f94a1bb42990d5dba9a798522060e7717c410c025b12def0345b4f43c97da268dabcb484c3004d23c1ac39b1eeaaefd2967  initramfs_setup_vendorfw.sh
+9456e8751cc77adb40832eb4a3e9f7e33caf0276e05829d7d395b6397f3116ab293f2e0d91c8f1dd78fc125d534d37859696f0ef6443378c4cf14d0e1a7a98c2  initramfs_setup_vendorfw.sh
+e8a0d9e95db38fd20f9ab6d7e30bbad676256cf11e52ee6b51551af0563844817a84ca92cbe48bdc7d8e534b214b8d2fce9e956758006309e21fef2b4683cea9  m1n1-update
+71de21a6c23a2df2daee01ef96e82c0afb57ad078399a3cd14c6ba30069d2f88662049e8381587726f1019d37295a0ec10cfb1983b5fecfcd12177e3e48547a4  m1n1-update.path
+bd999be0ca1c19d583675b45b1a51f54ef15daecbd0deeadcb3b31d3c4585f932e8971d99ff43ab74586f52448df0493fa6bf7cb2a17a1b54bc86d8a5982e5fc  m1n1-update.service
+5f09a08092fabea59722a7acbed9ae87f201fc11ba63cf1586fa47f0630242a7344475e256df005a30997c1b84e45fcb9d55009a5aa964ecf29c5b7e68599237  m1n1.transfer
 da0da9f07bb6f05d2275fc58c1ef0e3c3895def53dbc8247e73806b6e9ab88f005efae01f9fb8f5f8c7bdcc5f4d734900c634d804ea0f154f511ca0ef7f4c9a1  modules-initfs
 a34b81824d0aa402562d2e578dbe4963486152dbdbaa0cd88df6895f4f2ce7552c619e9fd598d9dfb13401a8abc753ad6643b4118ba70eac1c90854fc3bcf447  os-installer-deploy.sh
+946db12755bcd8bdb1cf9ef7f646a35aea3b6e364b45f43af46097e0d4184e43a28a529e47cdc383bafcbc388517ddd0cff46e064099203a0a7bb6477ab9f0de  preset
 "

@@ -1,0 +1,14 @@
+[Transfer]
+ProtectVersion=%A
+
+[Source]
+Type=url-file
+Path=https://duranium.postmarketos.org/images/%M/%w/immutable/%W/
+MatchPattern=%M_%W_%w_@v.extra.boot.bin
+
+[Target]
+Type=regular-file
+Path=/var/lib/m1n1
+MatchPattern=boot_@v.bin
+Mode=0644
+InstancesMax=2

@@ -1,0 +1,12 @@
+[Unit]
+Description=Copy Apple Silicon vendor firmware to the root filesystem
+Documentation=https://asahilinux.org/docs/platform/open-os-interop/#linux-specific
+DefaultDependencies=no
+# only start on macs
+ConditionPathExists=/proc/device-tree/chosen/asahi,efi-system-partition
+After=initrd-fs.target asahi-vendorfw-setup.service
+Before=initrd.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/asahi-vendorfw-copy
