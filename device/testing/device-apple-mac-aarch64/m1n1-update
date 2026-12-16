@@ -1,0 +1,65 @@
+#!/bin/sh
+# Install the newest m1n1 stage 2 (boot.bin) that sysupdate placed in
+# /var/lib/m1n1 into the ESP, and keep the fallback version next to it under
+# the same name it has in /var/lib/m1n1
+set -e
+
+SRC_DIR=/var/lib/m1n1
+ESP_DIR=/boot/m1n1
+
+# Write a temporary file, flush it to disk, then
+# rename it over the target
+install_file() {
+	cp "$1" "$2.new"
+	sync
+	mv "$2.new" "$2"
+	sync
+}
+
+update() {
+	# IMAGE_VERSION is fixed-width, so the (sorted) glob lists the newest
+	# version last. sysupdate keeps the running version (the fallback) and
+	# the newest one.
+	newest=""
+	fallback=""
+	for f in "$SRC_DIR"/boot_*.bin; do
+		[ -f "$f" ] || continue
+		fallback="$newest"
+		newest="$f"
+	done
+	[ -n "$newest" ] || return 0
+
+	# The name of the fallback copy to keep in the ESP. Before the first update
+	# there is no fallback in SRC_DIR and so the current boot.bin came from the
+	# image, so it belongs to the running version.
+	if [ -n "$fallback" ]; then
+		keep=$(basename "$fallback")
+	else
+		keep="boot_${IMAGE_VERSION}.bin"
+	fi
+
+	if [ -n "$fallback" ]; then
+		if ! cmp -s "$fallback" "$ESP_DIR/$keep"; then
+			install_file "$fallback" "$ESP_DIR/$keep"
+		fi
+	elif [ -f "$ESP_DIR/boot.bin" ] && [ ! -f "$ESP_DIR/$keep" ] &&
+		! cmp -s "$newest" "$ESP_DIR/boot.bin"; then
+		install_file "$ESP_DIR/boot.bin" "$ESP_DIR/$keep"
+	fi
+
+	if ! cmp -s "$newest" "$ESP_DIR/boot.bin"; then
+		install_file "$newest" "$ESP_DIR/boot.bin"
+	fi
+
+	# Remove copies of versions that are no longer the fallback, but keep the
+	# fallback
+	for f in "$ESP_DIR"/boot_*.bin; do
+		[ -f "$f" ] || continue
+		[ "$(basename "$f")" = "$keep" ] || rm -f "$f"
+	done
+}
+
+# for IMAGE_VERSION
+. /usr/lib/os-release
+
+update

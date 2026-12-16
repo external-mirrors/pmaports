@@ -23,11 +23,17 @@ fi
 
 echo "Found ESP PARTUUID: $ESP_PARTUUID"
 
-# Find block device by PARTUUID
-ESP_DEVICE="/dev/disk/by-partuuid/$ESP_PARTUUID"
+# Find the ESP's block device. udev may not be running yet (e.g. when starting
+# on Duranium), so retry blkid until the NVMe device has
+# appeared, up to ~5s
+ESP_DEVICE=""
+for _ in $(seq 50); do
+	ESP_DEVICE=$(blkid -t PARTUUID="$ESP_PARTUUID" -o device) && break
+	sleep 0.1
+done
 
 if [ ! -b "$ESP_DEVICE" ]; then
-	echo "Error: ESP device not found: $ESP_DEVICE" >&2
+	echo "Error: ESP device not found for PARTUUID $ESP_PARTUUID" >&2
 	exit 1
 fi
 
@@ -67,6 +73,10 @@ if ! cpio -dui -F "/boot/vendorfw/firmware.cpio"; then
 	exit 1
 fi
 
-ln -s /vendorfw /usr/lib/firmware/vendor
+# Duranium ships this symlink in its initramfs, since /usr is read-only there
+if [ ! -L /usr/lib/firmware/vendor ]; then
+	mkdir -p /usr/lib/firmware
+	ln -s /vendorfw /usr/lib/firmware/vendor
+fi
 
 echo "Vendor firmware setup complete"
