@@ -1,0 +1,315 @@
+#!/bin/sh
+# Install the running Duranium system to another disk.
+#
+# The target gets the same layout as a freshly written image: an ESP and the A
+# slot. The B slot and root partition are created on its first boot.
+#
+# This doesn't use systemd-sysinstall, because sysinstall installs UKIs as Type
+# #1 boot entries (Duranium uses Type #2) and doesn't handle esp-extra or shared ESPs
+
+ESP_TYPE="c12a7328-f81f-11d2-ba4b-00a0c93ec93b"
+ASAHI_ESP_PROP="/proc/device-tree/chosen/asahi,efi-system-partition"
+ESP_EXTRA="/usr/lib/duranium/esp-extra"
+WORK_DIR="/run/duranium-install"
+# 300MB, enough room for two UKIs, hopefully
+MIN_FREE_KB=307200
+
+target=""
+uki=""
+uki_name=""
+create_esp=""
+esp_device=""
+
+cleanup() {
+	if mountpoint -q "$WORK_DIR/esp"; then
+		umount "$WORK_DIR/esp"
+	fi
+	rm -f "$WORK_DIR/defs/00-esp.conf"
+	# rmdir, so nothing is deleted if unmounting failed
+	rmdir "$WORK_DIR/defs" "$WORK_DIR/esp" "$WORK_DIR" 2>/dev/null
+}
+
+# $1: error message
+# $2: optional hint message printed
+die() {
+	echo "ERROR: $1" >&2
+	if [ -n "$2" ]; then
+		echo "$2" >&2
+	fi
+	cleanup
+	exit 1
+}
+
+# Prints the partition lines of a disk's partition table.
+# $1: disk
+list_partitions() {
+	sfdisk --dump "$1" 2>/dev/null | grep "^/dev/"
+}
+
+# Gets the /usr partition's UUID from the first half of the usrhash on the
+# kernel command line
+target_has_booted_usr() {
+	local hash
+
+	hash="$(tr ' ' '\n' </proc/cmdline | grep '^usrhash=' | cut -d= -f2 | cut -c1-32)"
+	list_partitions "$target" | tr -d '-' | grep -qi "uuid=$hash"
+}
+
+find_esps() {
+	list_partitions "$target" | grep -i "type=$ESP_TYPE" | cut -d' ' -f1
+}
+
+# Phones and other ARM things often have firmware partitions that must never
+# be touched, so only allow installing next to existing partitions where that's
+# known not to be the case
+repartitioning_allowed() {
+	case "$(uname -m)" in
+	x86_64 | i?86)
+		return 0
+		;;
+	esac
+
+	if [ -e "$ASAHI_ESP_PROP" ]; then
+		return 0
+	fi
+
+	# This assumes the chassis type is a good indicator of whether or not it's
+	# appropriate to flash duranium to the local disk.
+	case "$(hostnamectl chassis)" in
+	laptop | desktop | convertible | vm)
+		return 0
+		;;
+	esac
+
+	return 1
+}
+
+check_target() {
+	local boot_disk
+
+	if [ ! -b "$target" ]; then
+		die "$target is not a block device"
+	fi
+	target="$(readlink -f "$target")"
+
+	if [ -e "/sys/class/block/$(basename "$target")/partition" ]; then
+		die "$target is a partition, give the whole disk instead"
+	fi
+
+	boot_disk="$(bootctl -RR 2>/dev/null)"
+	if [ "$target" = "$boot_disk" ]; then
+		die "$target is the disk this system is running from"
+	fi
+
+	if [ -z "$(list_partitions "$target")" ]; then
+		return
+	fi
+
+	if ! repartitioning_allowed; then
+		# Note: this purposefully does not tell folks how to wipe partitions, since this
+		# is an advanced move
+		die "$target has partitions, and installing next to them isn't allowed on this device ($(uname -m), chassis '${deviceinfo_chassis:-unset}')" \
+			"If nothing on $target is needed, remove its partitions and run this again."
+	fi
+}
+
+find_booted_uki() {
+	uki="$(bootctl status --print-stub-path 2>/dev/null)"
+
+	# bootctl's manpage suggests that this filename could have boot counting
+	# metadata in the filename since the path is from boot time, even if
+	# systemd-bless-boot has removed it from the file name since then.
+	if [ ! -f "$uki" ]; then
+		uki="$(echo "$uki" | sed 's/+[0-9-]*\.efi$/.efi/')"
+	fi
+	if [ ! -f "$uki" ]; then
+		die "Could not find the booted UKI"
+	fi
+
+	uki_name="$(basename "$uki")"
+}
+
+choose_esp() {
+	local esps
+	local count
+	local partuuid
+
+	if [ -z "$(list_partitions "$target")" ]; then
+		create_esp="y"
+		return
+	fi
+
+	# On Apple Silicon Macs, m1n1 loads the boot loader from the ESP the Asahi
+	# installer created for this boot entry(named in the device tree)
+	if [ -e "$ASAHI_ESP_PROP" ]; then
+		partuuid="$(tr -d '\0' <"$ASAHI_ESP_PROP")"
+		esp_device="$(list_partitions "$target" | grep -i "uuid=$partuuid" | cut -d' ' -f1)"
+		if [ -z "$esp_device" ]; then
+			die "The ESP of this boot entry ($partuuid) is not on $target"
+		fi
+		return
+	fi
+
+	esps="$(find_esps)"
+	count="$(echo "$esps" | grep -c .)"
+	case "$count" in
+	0)
+		create_esp="y"
+		;;
+	1)
+		esp_device="$esps"
+		;;
+	*)
+		die "$target has more than one ESP, not sure which one to use"
+		;;
+	esac
+}
+
+confirm() {
+	local answer
+
+	echo "Installing $uki_name to $target:"
+	echo "  - The system partitions are added to free space on $target"
+	if [ "$create_esp" = "y" ]; then
+		echo "  - A new ESP is created"
+	else
+		echo "  - The boot loader is installed to the existing ESP $esp_device"
+	fi
+	echo ""
+	printf "Type 'yes' to continue: "
+	read -r answer
+	if [ "$answer" != "yes" ]; then
+		die "Aborted"
+	fi
+}
+
+mount_esp() {
+	mkdir -p "$WORK_DIR/esp"
+	if ! mount -t vfat -o umask=0077 "$esp_device" "$WORK_DIR/esp"; then
+		die "Could not mount $esp_device"
+	fi
+}
+
+umount_esp() {
+	sync
+	if ! umount "$WORK_DIR/esp"; then
+		die "Could not unmount $esp_device"
+	fi
+}
+
+check_esp_space() {
+	local free_kb
+
+	mount_esp
+	free_kb="$(df -k "$WORK_DIR/esp" | tail -n 1 | awk '{print $4}')"
+	umount_esp
+
+	if [ "$free_kb" -lt "$MIN_FREE_KB" ]; then
+		die "Not enough free space on $esp_device ($free_kb KB free, $MIN_FREE_KB KB needed)"
+	fi
+}
+
+write_esp_definition() {
+	mkdir -p "$WORK_DIR/defs"
+	cat >"$WORK_DIR/defs/00-esp.conf" <<-EOF
+		[Partition]
+		Type=esp
+		Format=vfat
+		SizeMinBytes=1G
+		SizeMaxBytes=1G
+	EOF
+}
+
+run_repart() {
+	local args="--dry-run=no --definitions=/usr/lib/repart.d"
+	# The B slot ("_empty" partitions) and the root partition (FactoryReset=yes)
+	# are deferred to the target's first boot
+	args="$args --empty=allow --defer-partitions-empty=yes --defer-partitions-factory-reset=yes"
+
+	if [ "$create_esp" = "y" ]; then
+		args="$args --definitions=$WORK_DIR/defs"
+	fi
+
+	# shellcheck disable=SC2086
+	if ! systemd-repart $args "$target"; then
+		die "Partitioning $target failed"
+	fi
+}
+
+# Fill the ESP from the same sources the image's ESP is built from
+fill_esp() {
+	local args="--esp-path=$WORK_DIR/esp"
+
+	# bootctl install fails if it can't write the boot entry, even with --graceful
+	# this tests if efivars is ro and skips variable install if it is
+	if findmnt -t efivarfs -O ro >/dev/null; then
+		args="$args --variables=no"
+	fi
+
+	mount_esp
+
+	# shellcheck disable=SC2086
+	if ! bootctl install $args; then
+		die "Installing the boot loader to $esp_device failed"
+	fi
+
+	mkdir -p "$WORK_DIR/esp/EFI/Linux"
+	if ! cp "$uki" "$WORK_DIR/esp/EFI/Linux/$uki_name"; then
+		die "Copying the UKI to $esp_device failed"
+	fi
+
+	if [ -d "$ESP_EXTRA" ]; then
+		if ! cp -R "$ESP_EXTRA"/. "$WORK_DIR/esp/"; then
+			die "Copying extra files to $esp_device failed"
+		fi
+	fi
+
+	umount_esp
+}
+
+target="$1"
+if [ -z "$target" ]; then
+	echo "Usage: duranium-install <disk>"
+	exit 1
+fi
+
+if [ "$(id -u)" != "0" ]; then
+	die "This must be run as root"
+fi
+
+check_target
+find_booted_uki
+if target_has_booted_usr; then
+	die "$target already has this version installed"
+fi
+choose_esp
+confirm
+
+if [ "$create_esp" = "y" ]; then
+	write_esp_definition
+else
+	check_esp_space
+fi
+
+run_repart
+
+# repart leaves existing /usr partitions alone, so make sure it really
+# installed this system before touching the ESP
+if ! target_has_booted_usr; then
+	die "Nothing was installed to $target, so its ESP was left alone" \
+		"$target might already have another OS with /usr partitions on it"
+fi
+
+if [ "$create_esp" = "y" ]; then
+	esp_device="$(find_esps)"
+	if [ -z "$esp_device" ]; then
+		die "Could not find the new ESP on $target"
+	fi
+fi
+
+fill_esp
+
+cleanup
+
+echo ""
+echo "Done! Remove the installation media and reboot."
