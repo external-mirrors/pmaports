@@ -118,18 +118,31 @@ def get_base_commit() -> str:
     return commit
 
 
-def get_changed_files(removed=False):
+def get_changed_files(removed=False, worktree=False):
     """Get all changed files and print them, as well as the branch and the
     commit that was used for the diff.
     :param removed: also return removed files (default: True)
+    :param worktree: also include uncommitted and untracked files, so
+                     changes don't have to be committed first
     :returns: set of changed files
     """
     commit = get_base_commit()
 
+    if worktree:
+        # Compare base to the files on disk, so uncommitted changes count
+        diff_args = ["diff", "--name-only", commit]
+    else:
+        diff_args = ["diff", "--name-only", commit, "HEAD"]
+    files = run_git(diff_args).splitlines()
+
+    if worktree:
+        # New files that were never added to git
+        files += run_git(["ls-files", "--others", "--exclude-standard"]).splitlines()
+
     # Changed files
     ret = set()
     print("changed file(s):")
-    for file in run_git(["diff", "--name-only", commit, "HEAD"]).splitlines():
+    for file in files:
         message = "  " + file
         if not os.path.exists(file):
             message += " (deleted)"
@@ -142,10 +155,10 @@ def get_changed_files(removed=False):
 
 
 def get_changed_packages(
-    skip_archived: bool = False, keep_dir: bool = False
+    skip_archived: bool = False, keep_dir: bool = False, worktree: bool = False
 ) -> set[str]:
     ret = set()
-    for file in get_changed_files(removed=True):
+    for file in get_changed_files(removed=True, worktree=worktree):
         dirname, filename = os.path.split(file)
 
         # Skip files:
