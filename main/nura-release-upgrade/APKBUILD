@@ -14,6 +14,10 @@ provides="postmarketos-release-upgrade=$pkgver-r$pkgrel"
 
 package() {
 	install -Dm755 upgrade.sh "$pkgdir"/usr/bin/nura-release-upgrade
+
+	# v26.06 only: add a symlink as I've read that some people use the
+	# script name in automated upgrade checks
+	ln -s nura-release-upgrade "$pkgdir"/usr/bin/postmarketos-release-upgrade
 }
 
 sha512sums="
