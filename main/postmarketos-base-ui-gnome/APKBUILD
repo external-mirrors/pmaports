@@ -2,13 +2,14 @@
 # Co-Maintainer: Achill Gilgenast <achill@achill.org>
 maintainer="Stefan Hansson <newbyte@postmarketos.org>"
 pkgname=postmarketos-base-ui-gnome
-pkgver=16
+pkgver=17
 pkgrel=0
 pkgdesc="Meta package for shared configuration for GNOME-based UIs"
 url="https://postmarketos.org"
 arch="noarch"
 license="GPL-3.0-or-later"
 depends="
+	elogind
 	gcr-ssh-agent
 	glycin-loaders-all
 	glycin-thumbnailer
@@ -40,7 +41,6 @@ subpackages="
 	$pkgname-systemd
 	gnome-app-provider-gnome-software:gnome_software
 	"
-install="$pkgname-openrc.post-install $pkgname-openrc.post-upgrade"
 
 case "$CARCH" in
 	armhf|armv7|x86)
@@ -90,21 +90,6 @@ package() {
 
 	install -Dm644 -t "$pkgdir"/usr/share/glib-2.0/schemas \
 		"$srcdir"/*.override
-}
-
-openrc() {
-	install_if="$pkgname=$pkgver-r$pkgrel openrc"
-	depends="
-		apk-polkit-rs-openrc
-		elogind
-		elogind-openrc
-		iio-sensor-proxy-openrc
-		modemmanager-openrc
-		networkmanager-openrc
-		openrc
-	"
-
-	mkdir "$subpkgdir"
 }
 
 duranium() {
