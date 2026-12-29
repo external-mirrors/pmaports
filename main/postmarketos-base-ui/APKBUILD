@@ -2,7 +2,7 @@
 # Co-Maintainer: Bart Ribbers <bribbers@disroot.org>
 maintainer="Clayton Craft <clayton@craftyguy.net>"
 pkgname=postmarketos-base-ui
-pkgver=72
+pkgver=73
 pkgrel=0
 pkgdesc="Meta package for minimal postmarketOS UI base"
 url="https://postmarketos.org"
@@ -307,7 +307,7 @@ audio() {
 audio_pipewire() {
 	pkgdesc="Use pipewire as the audio backend."
 	depends="pipewire-alsa pipewire-pulse pipewire-spa-bluez pipewire-tools"
-	provides="postmarketos-base-ui-audio-backend=$pkgver-r$pkgrel"
+	provides="postmarketos-base-ui-audio-backend"
 	provider_priority=100
 
 	amove usr/share/wireplumber/wireplumber.conf.d/50-bluetooth.conf
@@ -316,7 +316,7 @@ audio_pipewire() {
 audio_pulseaudio() {
 	pkgdesc="Use pulseaudio as the audio backend. (DEPRECATED)"
 	depends="alsa-plugins-pulse pulseaudio pulseaudio-alsa pulseaudio-utils !pipewire-pulse"
-	provides="postmarketos-base-ui-audio-backend=$pkgver-r$pkgrel"
+	provides="postmarketos-base-ui-audio-backend"
 	provider_priority=90
 
 	amove etc/pulse/default.pa.d/postmarketos.pa
