@@ -1,0 +1,76 @@
+# Reference: <https://nura.eco/devicepkg>
+maintainer="Achill Gilgenast <achill@achill.org>"
+pkgname=device-generic-aarch64
+pkgver=1
+pkgrel=0
+pkgdesc="Generic aarch64 system"
+url="https://nura.eco/"
+arch="aarch64"
+license="MIT"
+depends="
+	postmarketos-base
+	systemd-boot
+	"
+_pmb_recommends="
+	bootmac
+	dtbloader
+	firmware-brcm43752
+	firmware-siliconlabs-rs9116
+	linux-firmware-ath10k
+	linux-firmware-ath11k
+	linux-firmware-ath12k
+	linux-firmware-qca
+	linux-firmware-qcom
+	linux-firmware-rtw88
+	rmtfs
+	soc-qcom-qbootctl
+	tqftpserv
+	woa-firmware-yoinker
+	"
+makedepends="devicepkg-dev"
+subpackages="
+	$pkgname-kernel-stable:kernel_stable
+	$pkgname-kernel-lts:kernel_lts
+	$pkgname-kernel-mainline:kernel_mainline
+	"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	modules-initfs
+	"
+options="!check !archcheck"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+}
+
+kernel_stable() {
+	pkgdesc="Stable kernel (recommended, best balance between stability and features)"
+	depends="linux-postmarketos-stable"
+	provides="device-postmarketos-trailblazer-kernel-stable=$pkgver-r$pkgrel"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_lts() {
+	pkgdesc="Long-term maintenance kernel (most stability, not all security fixes & new features)"
+	depends="linux-postmarketos-lts"
+	provides="device-postmarketos-trailblazer-kernel-lts=$pkgver-r$pkgrel"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_mainline() {
+	pkgdesc="Upstream development kernel (regular breakage, latest features)"
+	depends="linux-postmarketos-mainline"
+	provides="device-postmarketos-trailblazer-kernel-mainline=$pkgver-r$pkgrel"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+sha512sums="
+89c99c4f0c0666e355c5c8cecb81b461c678325cbae96f741ffea362c6c3b638ea7790f45128026e5cbe7bbf990ffd716bd8aeb3ca69e3d81572b92bf75d10ba  deviceinfo
+81492d13da96e7718ca546a6e879c54fc105e4b1dc4316b6e91f8c51cfbc816bbb0673222579afb5ce5a38fad91d8be7639aa938e0e8f77ff29a8d5d301d4949  kernel-cmdline.conf
+e26948d1f5005b16fefcaa51985010a5e55adef9ba3ed9d1f3d046c4b8928afbdd317123d0ca2fb0904e5431536c0d995144f66ad9025c7937ff0aae0537dfef  modules-initfs
+"
